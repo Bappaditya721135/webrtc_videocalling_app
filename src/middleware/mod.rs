@@ -1,3 +1,3 @@
 mod auth;
 
-pub use auth::require_auth;
+pub use auth::{require_auth, AuthUser};
