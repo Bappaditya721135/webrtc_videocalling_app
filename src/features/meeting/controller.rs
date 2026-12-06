@@ -6,6 +6,8 @@ use super::{
 };
 use crate::middleware::AuthUser;
 
+
+// CREATE MEETING 
 pub async fn create_meeting(
     Extension(auth): Extension<AuthUser>,
     State(pool): State<PgPool>,
@@ -50,4 +52,28 @@ pub async fn create_meeting(
         }
     }
     
+}
+
+
+// GET MEETING LIST 
+pub async fn get_my_meetings(
+    Extension(auth): Extension<AuthUser>,
+    State(pool): State<PgPool>
+) -> Result<Json<Vec<CreateMeetingResponse>>,(StatusCode, &'static str)> {
+ match service::get_my_meetings(
+    &pool,
+    auth.user_id
+ ).await {
+    Ok(meetings) => Ok(Json(meetings)),
+    Err(error) => {
+        tracing::error!(
+            error = ?error,
+            "Failed to fetch meetings"
+        );
+        Err((
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to fetch meetings"
+        ))
+    }
+ }   
 }

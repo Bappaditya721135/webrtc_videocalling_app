@@ -4,6 +4,7 @@ use super::{
 };
 use uuid::Uuid;
 
+// CREATE NEW MEETINGS 
 pub async fn create_meeting(
     pool: &PgPool,
     payload: CreateMeetingRequest,
@@ -33,4 +34,30 @@ pub async fn create_meeting(
     .await?;
 
     Ok(meeting)
+}
+
+
+// GET MY MEETING LIST 
+pub async fn get_my_meetings(
+    pool: &PgPool,
+    user_id: Uuid
+) -> Result<Vec<CreateMeetingResponse>, sqlx::Error> {
+    sqlx::query_as::<_,CreateMeetingResponse>(
+        r#"
+        SELECT 
+            id, 
+            title, 
+            meeting_description,
+            meeting_start_time, 
+            meeting_end_time, 
+            created_by, 
+            created_at 
+        FROM meetings 
+        WHERE created_by = $1
+        ORDER BY created_at DESC, id DESC
+        "#
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await
 }
