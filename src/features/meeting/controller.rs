@@ -1,9 +1,10 @@
-use axum::{Extension, extract::State, Json, http::StatusCode};
+use axum::{Extension, extract::{State, Path}, Json, http::StatusCode};
 use sqlx::PgPool;
 use super::{
     dto::{CreateMeetingRequest, CreateMeetingResponse},
     service
 };
+use uuid::Uuid;
 use crate::middleware::AuthUser;
 
 
@@ -76,4 +77,37 @@ pub async fn get_my_meetings(
         ))
     }
  }   
+}
+
+
+
+// GET MEETING BY ID 
+pub async fn get_meeting_by_id(
+    Extension(auth): Extension<AuthUser>,
+    State(pool): State<PgPool>,
+    Path(meeting_id): Path<Uuid>
+) -> Result<Json<CreateMeetingResponse>,(StatusCode, &'static str)>{
+    match service::get_meeting_by_id(
+        &pool,
+        meeting_id,
+        auth.user_id
+    ).await {
+        Ok(Some(meeting)) => Ok(Json(meeting)),
+        Ok(None) => {
+            Err((
+                StatusCode::NOT_FOUND,
+                "Meeting not found"
+            ))
+        },
+        Err(error) => {
+            tracing::error!(
+                error = ?error,
+                "Failed to fetch meeting"
+            );
+            Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Failed to fetch meeting"
+            ))
+        }
+    }
 }

@@ -19,4 +19,9 @@ pub fn router() -> Router<PgPool> {
             get(controller::get_my_meetings)
             .route_layer(middleware::from_fn(require_auth))
         )
+        .route(
+            "/{meeting_id}",
+            get(controller::get_meeting_by_id)
+            .route_layer(middleware::from_fn(require_auth))
+        )
 }
