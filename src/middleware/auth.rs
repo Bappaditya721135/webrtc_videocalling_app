@@ -59,6 +59,10 @@ pub async fn require_auth (
     let token_data = decode::<Claims>(token, &key, &validation)
                      .map_err(|_| unauthorized())?;
 
+    if token_data.claims.token_type != "access" {
+        return Err(unauthorized());
+    }
+
     
     let user_id = Uuid::parse_str(&token_data.claims.sub)
                     .map_err(|_| unauthorized())?;

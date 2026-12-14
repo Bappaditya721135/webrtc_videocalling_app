@@ -1,8 +1,8 @@
 
 use axum::{Json, http::StatusCode, extract::State, Extension};
-use jsonwebtoken::EncodingKey;
+use jsonwebtoken::{DecodingKey, EncodingKey};
 use super::{
-    dto::{ SignupRequest, SignInRequest, UserResponse, AuthResponse},
+    dto::{ SignupRequest, SignInRequest, AuthResponse, RefreshTokenRequest, RefreshTokenResponse},
     service,
 };
 use sqlx::PgPool;
@@ -58,11 +58,14 @@ pub async fn signup(
         Ok(Some(user)) => {
             let access_token = service::generate_access_token(user.id, &jwt_key)
                 .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Could not genrate access token"))?;
+            let refresh_token = service::generate_refresh_token(user.id, &jwt_key)
+                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Could not generate refresh token"))?;
             
             Ok((
                 StatusCode::CREATED,
                 Json(AuthResponse {
                     access_token,
+                    refresh_token,
                     token_type: "Bearer".to_string(),
                     expires_in: service::ACCESS_TOKEN_TTL,
                     user,
@@ -117,9 +120,12 @@ pub async fn signin(
         Ok(Some(user)) => {
             let access_token = service::generate_access_token(user.id, &jwt_key)
                                 .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "count not generate access token"))?;
+            let refresh_token = service::generate_refresh_token(user.id, &jwt_key)
+                                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "could not generate refresh token"))?;
 
             Ok((StatusCode::OK, Json(AuthResponse {
                 access_token,
+                refresh_token,
                 token_type: "Bearer".to_string(),
                 expires_in: service::ACCESS_TOKEN_TTL,
                 user,
@@ -138,4 +144,22 @@ pub async fn signin(
         },
     }
 
+}
+
+pub async fn refresh_token(
+    Extension(jwt_key): Extension<EncodingKey>,
+    Extension(jwt_decoding_key): Extension<DecodingKey>,
+    Json(input): Json<RefreshTokenRequest>,
+) -> Result<Json<RefreshTokenResponse>, (StatusCode, &'static str)> {
+    let user_id = service::verify_refresh_token(&input.refresh_token, &jwt_decoding_key)
+        .ok_or((StatusCode::UNAUTHORIZED, "Missing or invalid refresh token"))?;
+
+    let access_token = service::generate_access_token(user_id, &jwt_key)
+        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Could not generate access token"))?;
+
+    Ok(Json(RefreshTokenResponse {
+        access_token,
+        token_type: "Bearer".to_string(),
+        expires_in: service::ACCESS_TOKEN_TTL,
+    }))
 }

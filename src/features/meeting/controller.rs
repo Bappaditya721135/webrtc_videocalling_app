@@ -1,7 +1,7 @@
 use axum::{Extension, extract::{State, Path}, Json, http::StatusCode};
 use sqlx::PgPool;
 use super::{
-    dto::{CreateMeetingRequest, CreateMeetingResponse},
+    dto::{CreateMeetingRequest, CreateMeetingResponse, DeleteMeetingResponse},
     service
 };
 use uuid::Uuid;
@@ -108,6 +108,30 @@ pub async fn get_meeting_by_id(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Failed to fetch meeting"
             ))
+        }
+    }
+}
+
+
+// DELETE MEETING BY ID 
+pub async fn delete_meeting_by_id(
+    Extension(auth): Extension<AuthUser>,
+    State(pool): State<PgPool>,
+    Path(meeting_id): Path<Uuid>
+) -> Result<Json<DeleteMeetingResponse>, (StatusCode, &'static str)> {
+    match service::delete_meeting_by_id(
+        &pool,
+        meeting_id,
+        auth.user_id
+    ).await {
+        Ok(Some(meeting)) => Ok(Json(DeleteMeetingResponse {
+            message: "Meeting deleted successfully".to_string(),
+            meeting: meeting
+        })),
+        Ok(None) => Err((StatusCode::NOT_FOUND, "meeting not found")),
+        Err(error) => {
+            tracing::error!(error = ?error, "Failed to delete meeting");
+            Err((StatusCode::INTERNAL_SERVER_ERROR, "Failed to delete meeting"))
         }
     }
 }

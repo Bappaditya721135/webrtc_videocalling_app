@@ -5,7 +5,8 @@ use argon2::{
     PasswordHash,
 };
 use jsonwebtoken::{
-    encode, get_current_timestamp, Algorithm, EncodingKey, Header,
+    decode, encode, get_current_timestamp, Algorithm, DecodingKey, EncodingKey, Header,
+    Validation,
 };
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -34,28 +35,57 @@ pub enum AuthError {
 
 
 pub const ACCESS_TOKEN_TTL: u64 = 15 * 60;
+pub const REFRESH_TOKEN_TTL: u64 = 7 * 24 * 60 * 60;
 
 #[derive(Serialize, Deserialize)]
 pub struct Claims {
     pub sub: String,
     pub iat: u64,
     pub exp: u64,
+    pub token_type: String,
 }
 
 
-pub fn generate_access_token( user_id: Uuid, key: &EncodingKey) -> Result<String, jsonwebtoken::errors::Error> {
+fn generate_token(
+    user_id: Uuid,
+    key: &EncodingKey,
+    token_type: &str,
+    ttl: u64,
+) -> Result<String, jsonwebtoken::errors::Error> {
     let now = get_current_timestamp();
 
     let claims = Claims {
         sub: user_id.to_string(),
         iat: now,
-        exp: now + ACCESS_TOKEN_TTL,
+        exp: now + ttl,
+        token_type: token_type.to_string(),
     };
     encode(
         &Header::new(Algorithm::HS256),
         &claims,
         key,
     )
+}
+
+pub fn generate_access_token(user_id: Uuid, key: &EncodingKey) -> Result<String, jsonwebtoken::errors::Error> {
+    generate_token(user_id, key, "access", ACCESS_TOKEN_TTL)
+}
+
+pub fn generate_refresh_token(user_id: Uuid, key: &EncodingKey) -> Result<String, jsonwebtoken::errors::Error> {
+    generate_token(user_id, key, "refresh", REFRESH_TOKEN_TTL)
+}
+
+pub fn verify_refresh_token(token: &str, key: &DecodingKey) -> Option<Uuid> {
+    let mut validation = Validation::new(Algorithm::HS256);
+    validation.leeway = 0;
+    validation.set_required_spec_claims(&["exp", "sub"]);
+
+    let claims = decode::<Claims>(token, key, &validation).ok()?.claims;
+    if claims.token_type != "refresh" {
+        return None;
+    }
+
+    Uuid::parse_str(&claims.sub).ok()
 }
 
 

@@ -88,3 +88,25 @@ pub async fn get_meeting_by_id(
     .fetch_optional(pool)
     .await
 }
+
+
+// DELETE MEETING BY ID 
+pub async fn delete_meeting_by_id(
+    pool: &PgPool,
+    meeting_id: Uuid,
+    user_id: Uuid
+) -> Result<Option<CreateMeetingResponse>, sqlx::Error>{
+    sqlx::query_as::<_, CreateMeetingResponse> (
+        r#"
+        DELETE FROM meetings
+        WHERE id = $1 AND created_by = $2
+        RETURNING id, title, meeting_description,
+        meeting_start_time, meeting_end_time,
+        created_by, created_at
+        "#
+    )
+    .bind(meeting_id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+}

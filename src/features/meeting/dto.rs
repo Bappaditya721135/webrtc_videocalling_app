@@ -22,3 +22,10 @@ pub struct CreateMeetingResponse {
     pub created_by: Uuid,
     pub created_at: DateTime<Utc>
 }
+
+
+#[derive(Debug, Serialize)]
+pub struct DeleteMeetingResponse {
+    pub message: String,
+    pub meeting: CreateMeetingResponse
+}

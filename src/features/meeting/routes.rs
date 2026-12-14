@@ -22,6 +22,8 @@ pub fn router() -> Router<PgPool> {
         .route(
             "/{meeting_id}",
             get(controller::get_meeting_by_id)
+            .delete(controller::delete_meeting_by_id)
             .route_layer(middleware::from_fn(require_auth))
         )
+        
 }
