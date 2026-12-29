@@ -33,7 +33,7 @@ export default function App() {
       <Route path="/dashboard" element={<Protected><Dashboard onSignOut={() => setSignedIn(false)} /></Protected>} />
       <Route path="/meetings/:meetingId" element={<Protected><MeetingDetails /></Protected>} />
       <Route path="/prejoin/:meetingId" element={<Protected><PreJoin /></Protected>} />
-      <Route path="/call/meetingId" element={<Protected><CallPage /></Protected>} />
+      <Route path="/call/:meetingId" element={<Protected><CallPage /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

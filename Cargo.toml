@@ -16,3 +16,4 @@ uuid = { version = "1.26.1", features = ["serde", "v4"] }
 jsonwebtoken = { version = "10.3", default-features = false, features = [ "rust_crypto"]}
 tracing-subscriber = "0.3"
 chrono = { version = "0.4.45", features = ["serde"] }
+mediasoup = "0.21"
